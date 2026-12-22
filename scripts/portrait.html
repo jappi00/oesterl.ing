@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><title>Porträt rastern</title>
+<!-- Wandelt public/portrait.jpg in das Punkteraster der Startseite um (siehe README).
+     Bei einem neuen Foto die Kontur in `mask` anpassen (Koordinaten in einem 460er-Quadrat). -->
+<canvas id="c" width="128" height="128" style="width:512px;image-rendering:pixelated"></canvas><textarea id="out" rows="8" cols="80"></textarea>
+<input type="file" id="file" accept="image/*">
+<script>
+const N = 128, mask = [[0,460],[0,440],[50,405],[125,372],[158,350],[140,300],[122,272],[120,205],[128,190],[134,140],[142,60],[190,28],[270,20],[330,50],[352,110],[366,195],[376,215],[368,280],[350,300],[338,340],[380,362],[430,395],[460,425],[460,460]];
+window.raster = img => {
+  const x = c.getContext('2d', { willReadFrequently: true }), k = N / 460;
+  x.fillStyle = '#fff'; x.fillRect(0, 0, N, N);
+  x.save(); x.beginPath(); mask.forEach(([a, b]) => x.lineTo(a * k, b * k)); x.clip();
+  x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, N, N); x.restore();
+  const m = document.createElement('canvas'); m.width = m.height = N;
+  const y = m.getContext('2d'); y.beginPath(); mask.forEach(([a, b]) => y.lineTo(a * k, b * k)); y.fill();
+  const d = x.getImageData(0, 0, N, N).data, a = y.getImageData(0, 0, N, N).data;
+  let s = '';
+  for (let i = 0; i < N * N; i++) {
+    const l = (d[i*4] * .2 + d[i*4+1] * .5 + d[i*4+2] * .3) / 255;
+    let v = Math.pow(Math.min(1, Math.max(0, (.93 - l) / .74)), .95);
+    v = a[i*4+3] > 128 ? Math.max(.07, v) : 0;
+    s += String.fromCharCode(Math.round(v * 255));
+  }
+  return out.value = btoa(s);
+};
+file.onchange = async () => raster(await createImageBitmap(file.files[0]));
+</script>
