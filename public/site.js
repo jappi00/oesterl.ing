@@ -179,11 +179,48 @@ try { (() => {
     wait: rnd(), a: rnd() * TAU, far: .04 + rnd() * .16, ox: 0, oy: 0, vx: 0, vy: 0
   }));
 
+  // Dots are stamped into a pixel buffer. Ten thousand circles as canvas paths are ten times slower on a weak phone.
+  const INK = 0x2e0f1a, stamps = []; // #1a0f2e, blue first
+  let scale, image, pixels, cols, rows, old = null; // old = area drawn in the last frame
+  const stamp = (size, fx, fy) => { // size in 1/16, position in 1/4 of a pixel
+    const r = size / 16, half = Math.ceil(r) + 1, n = half * 2 + 1, a = new Uint8Array(n * n);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      let hit = 0;
+      for (let v = .0625; v < 1; v += .125) for (let u = .0625; u < 1; u += .125)
+        if (Math.hypot(x + u - half - fx / 4 - .125, y + v - half - fy / 4 - .125) <= r) hit++;
+      a[y * n + x] = hit * 255 / 64;
+    }
+    return { half, n, a };
+  };
+  const area = { l: 0, t: 0, r: 0, b: 0 };
+  const dot = (x, y, r) => {
+    x *= scale; y *= scale;
+    const size = Math.max(1, Math.round(r * scale * 16)), px = Math.floor(x), py = Math.floor(y);
+    const fx = (x - px) * 4 | 0, fy = (y - py) * 4 | 0, key = size * 16 + fy * 4 + fx;
+    const { half, n, a } = stamps[key] ??= stamp(size, fx, fy), l = px - half, t = py - half;
+    if (l < 0 || t < 0 || l + n > cols || t + n > rows) return; // at the very edge of the screen
+    for (let v = 0, i = 0, o = t * cols + l; v < n; v++, o += cols - n) for (let u = 0; u < n; u++, i++, o++)
+      if (a[i]) pixels[o] = Math.min(255, (pixels[o] >>> 24) + a[i]) << 24 | INK;
+    if (l < area.l) area.l = l; if (t < area.t) area.t = t;
+    if (l + n > area.r) area.r = l + n; if (t + n > area.b) area.b = t + n;
+  };
+  const show = () => {
+    const now = area.r > area.l ? { ...area } : null, both = now && old
+      ? { l: Math.min(now.l, old.l), t: Math.min(now.t, old.t), r: Math.max(now.r, old.r), b: Math.max(now.b, old.b) } : now || old;
+    if (both) ctx.putImageData(image, 0, 0, both.l, both.t, both.r - both.l, both.b - both.t);
+    old = now;
+  };
+  const wipe = () => {
+    if (old) for (let y = old.t; y < old.b; y++) pixels.fill(0, y * cols + old.l, y * cols + old.r);
+    area.l = cols; area.t = rows; area.r = area.b = 0;
+  };
+
   let W, H, side, left, tops, origin;
   const measure = () => {
-    const dpr = Math.min(devicePixelRatio || 1, 2);
+    scale = Math.min(devicePixelRatio || 1, 2);
     W = document.documentElement.clientWidth; H = innerHeight;
-    canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    canvas.width = cols = Math.max(1, W * scale | 0); canvas.height = rows = Math.max(1, H * scale | 0);
+    image = ctx.createImageData(cols, rows); pixels = new Uint32Array(image.data.buffer); old = null;
     const word = ing.getBoundingClientRect(), gutter = parseFloat(getComputedStyle(sections[0].firstElementChild).paddingLeft);
     const bar = sections[0].firstElementChild.offsetHeight, fs = parseFloat(getComputedStyle(ing).fontSize);
     const stage = sections[0].querySelector('.stage').offsetHeight;
@@ -239,7 +276,7 @@ try { (() => {
     rings = rings.filter(r => now - r.t < 1400);
 
     const pull = clamp(tug, -70, 70) * .035; tug = 0; // scrolling drags the dots along, some more than others
-    ctx.clearRect(0, 0, W, H); ctx.fillStyle = '#1a0f2e'; ctx.beginPath();
+    wipe();
     for (let n = 0; n < count; n++) {
       const d = dots[n], a = A[n], b = B[n];
       if (!a[2] && !b[2]) continue; // hidden in both pictures
@@ -276,9 +313,9 @@ try { (() => {
         r *= clamp((gap - 4) / 22);
       }
       for (const q of texts) r *= clamp((Math.max(q[0] - y, y - q[1]) - 3) / 20);
-      if (r > .15) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); }
+      if (r > .15) dot(x, y, r);
     }
-    ctx.fill();
+    show();
     if (busy) raf = requestAnimationFrame(frame);
   }
 
