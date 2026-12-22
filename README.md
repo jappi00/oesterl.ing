@@ -39,5 +39,3 @@ npx wrangler dev        # oder: python3 -m http.server -d public
 
 Jeder Push auf `main` geht über GitHub Actions live (`.github/workflows/deploy.yml`).
 Von Hand geht es mit `npx wrangler deploy`.
-
-Offene Punkte sind im HTML mit `TODO` markiert (`grep -rn TODO public`).
