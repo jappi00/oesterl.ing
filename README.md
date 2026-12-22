@@ -16,7 +16,6 @@ public/
 scripts/
   portrait.html    Wandelt ein Foto in das Punkteraster um
 wrangler.jsonc     Worker-Konfiguration, Route oesterl.ing
-www/               Kleiner Worker, der www.oesterl.ing auf oesterl.ing weiterleitet
 ```
 
 ## Idee
