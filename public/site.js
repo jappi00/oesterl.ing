@@ -2,21 +2,24 @@
 const pings = []; // the drawing listens here
 {
   const copy = document.getElementById('copy');
+  const label = copy.textContent; // the page brings the texts in its language
   let reset;
   copy.addEventListener('click', async () => {
     const box = copy.getBoundingClientRect();
     pings.forEach(ping => ping(box.left, box.top + box.height / 2));
-    try { await navigator.clipboard.writeText('jp@oesterl.ing'); copy.textContent = 'Adresse kopiert'; }
-    catch { copy.textContent = 'Bitte von Hand kopieren'; }
-    clearTimeout(reset); reset = setTimeout(() => copy.textContent = 'Adresse kopieren', 2500);
+    try { await navigator.clipboard.writeText('jp@oesterl.ing'); copy.textContent = copy.dataset.done; }
+    catch { copy.textContent = copy.dataset.fail; }
+    clearTimeout(reset); reset = setTimeout(() => copy.textContent = label, 2500);
   });
 
   // The strip at the bottom: what comes next, in the colour of what comes next
   const next = document.getElementById('next'), sections = [...document.querySelectorAll('section')];
+  const lang = document.getElementById('lang'), other = lang.getAttribute('href');
   let shown = null;
   const announce = () => {
     const i = Math.max(0, sections.findLastIndex(q => q.getBoundingClientRect().top < 2)), to = sections[i + 1];
-    next.hidden = !to;
+    next.hidden = lang.hidden = !to;
+    lang.href = i ? other + '#' + sections[i].id : other; // same section in the other language
     if (!to) { shown = null; return; }
     if (to !== shown) {
       next.href = '#' + to.id;
@@ -28,7 +31,7 @@ const pings = []; // the drawing listens here
     const room = innerHeight - next.offsetHeight, whole = sections[i].offsetHeight - room;
     next.style.setProperty('--way', Math.min(1, Math.max(0, 1 - (to.getBoundingClientRect().top - room) / whole)).toFixed(4));
     // Once the section itself reaches the strip, it takes over.
-    next.style.visibility = to.getBoundingClientRect().top < innerHeight - next.offsetHeight + 1 ? 'hidden' : '';
+    next.style.visibility = lang.style.visibility = to.getBoundingClientRect().top < innerHeight - next.offsetHeight + 1 ? 'hidden' : '';
   };
   addEventListener('scroll', announce, { passive: true });
   addEventListener('resize', announce);

@@ -1,0 +1,149 @@
+@font-face {
+  font-family: Anybody; src: url(/fonts/anybody.woff2) format("woff2");
+  font-weight: 100 900; font-stretch: 50% 150%; font-display: block;
+}
+@font-face {
+  font-family: "Schibsted Grotesk"; src: url(/fonts/schibsted-grotesk.woff2) format("woff2");
+  font-weight: 400 900; font-display: swap;
+}
+
+/* Every stem is stretched (--w) to the same width, --stem, so ".ing" can stay put.
+   Stem + ".ing" together are 6.24em wide, which gives the size of the word. */
+:root {
+  --ink: #1a0f2e;
+  --gutter: clamp(16px, 3vw, 48px);
+  --fs: min((100vw - 2 * var(--gutter)) / 6.24, 26svh);
+  --stem: calc(3.89 * var(--fs));
+  --bar: calc(1.16 * var(--fs) + var(--gutter) * .5);
+  --next: 3.6rem; /* strip at the bottom that announces the next section */
+  --stage: 0px; /* phones only: room for the picture above the text */
+}
+
+* { box-sizing: border-box; margin: 0; }
+html { scroll-padding-bottom: calc(var(--next) + .5rem); -webkit-text-size-adjust: 100%; }
+.smooth { scroll-behavior: smooth; } /* set after loading, so deep links open right away */
+body {
+  color: var(--ink); background: #ffc42e;
+  font: 400 clamp(1.0625rem, .9rem + .5vw, 2.1rem)/1.5 "Schibsted Grotesk", system-ui, sans-serif;
+}
+a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: .2em; }
+a:hover { text-decoration-thickness: 4px; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.stem, .ing {
+  font: 800 var(--fs)/1.16 Anybody, sans-serif;
+  letter-spacing: -.02em; white-space: nowrap;
+}
+.ing {
+  position: fixed; z-index: 4; top: 0; left: calc(var(--gutter) + var(--stem));
+  font-stretch: 125%; text-decoration: none;
+}
+.stem {
+  position: sticky; z-index: 2; top: 0; height: var(--bar);
+  padding-left: var(--gutter); background: var(--bg);
+}
+.stem span:first-child { display: block; width: var(--stem); text-align: right; font-stretch: var(--w); }
+
+/* Text fades out below the word instead of being cut off. */
+.stem::after {
+  content: ""; position: absolute; inset: 100% 0 auto; height: 1.3rem; pointer-events: none;
+  background: linear-gradient(var(--bg), transparent);
+}
+
+.stage { height: var(--stage); }
+#photo { display: block; max-width: 100%; height: auto; }
+.social { display: inline-flex; align-items: center; gap: .6em; font-weight: 600; text-decoration: none; }
+.social svg { width: 1.5em; height: 1.5em; flex: none; }
+.social span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .2em; }
+.social:hover span { text-decoration-thickness: 4px; }
+
+#next[hidden], #lang[hidden], #photo[hidden] { display: none; }
+
+#dots { position: fixed; z-index: 3; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+section { position: relative; background: var(--bg); min-height: 130svh; view-timeline: --sec block; }
+section:last-of-type { min-height: 100svh; }
+.text {
+  margin-left: calc(var(--gutter) + var(--stem)); padding: 1.2rem var(--gutter) calc(var(--next) + 2rem) .6rem;
+  max-width: calc(var(--gutter) + 30em);
+}
+.text > * + * { margin-top: 1.1em; }
+.big { font-size: 1.45em; font-weight: 600; line-height: 1.25; letter-spacing: -.015em; text-wrap: balance; }
+.text { overflow-wrap: anywhere; }
+.nb { white-space: nowrap; }
+.go { font-weight: 700; }
+.index { list-style: none; padding: 0; display: grid; gap: .1em; line-height: 1.4; }
+.index a { font-weight: 700; }
+dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1em; }
+dt { font-weight: 700; }
+dd { margin: 0; }
+button {
+  font: inherit; font-weight: 700; color: var(--bg); background: var(--ink);
+  border: 0; padding: .7em 1.2em; cursor: pointer; width: min(13.5em, 100%); text-align: left;
+}
+button:active { transform: translateY(2px); }
+.foot { font-size: .85em; padding-top: 1.5em; }
+
+#top  { --bg: #ffc42e; --w: 93%; }
+#host { --bg: #7cc6ff; --w: 150%; }
+#shar { --bg: #ff9478; --w: 143%; }
+#peek { --bg: #bba4ff; --w: 143%; }
+#odoo { --bg: #5fd9a0; --w: 140%; }
+#cod  { --bg: #ffa552; --w: 150%; }
+#prompt { --bg: #cfe36a; --w: 92%; }
+#work { --bg: #f6b6dc; --w: 134%; }
+#learn { --bg: #63d9e0; --w: 129%; }
+#p    { --bg: #ffc42e; --w: 150%; }
+
+/* Shows the colour of the next section, so it melts into it as that section scrolls in. */
+#next {
+  position: fixed; z-index: 4; inset: auto 0 0; height: var(--next);
+  display: flex; align-items: center; gap: .6em;
+  padding: 0 var(--gutter) 0 calc(var(--gutter) + var(--stem) + .6rem);
+  font-weight: 600; text-decoration: none; white-space: nowrap;
+}
+/* Fills up on the way to the next section. */
+#next::before {
+  content: ""; position: absolute; inset: 0 0 auto; height: 6px; background: var(--ink);
+  transform: scaleX(var(--way, 0)); transform-origin: left;
+}
+#next b { font: 800 1.15em/1 Anybody, sans-serif; font-stretch: 125%; }
+/* Language switch, sits at the right end of the strip. */
+#lang {
+  position: fixed; z-index: 5; inset: auto 0 0 auto; height: var(--next); padding: 0 var(--gutter);
+  display: flex; align-items: center; font-weight: 700;
+}
+#lang:focus-visible { outline-offset: -6px; }
+#next:hover b { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .2em; }
+#next:focus-visible { outline-offset: -6px; }
+#next svg { width: 1.5em; height: 1.5em; flex: none; }
+@keyframes rise { from { transform: translateY(100%); } }
+@keyframes nudge { 0%, 55%, 100% { transform: none; } 70% { transform: translateY(.45em); } 82% { transform: translateY(-.1em); } }
+@media (prefers-reduced-motion: no-preference) {
+  #next.new { animation: rise .45s cubic-bezier(.2, .8, .2, 1); }
+  #next svg { animation: nudge 1.8s 2.2s infinite; }
+}
+
+/* The stem arrives squeezed and widens until it docks onto ".ing". */
+@keyframes dock { from { font-stretch: 50%; } to { font-stretch: var(--w); } }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    section:not(#top) .stem span:first-child {
+      animation: dock linear both; animation-timeline: --sec; animation-range: entry 35% entry 100%;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) { .smooth { scroll-behavior: auto; } }
+
+/* Same query as PHONE in site.js */
+@media (max-width: 599px), (max-width: 900px) and (min-height: 561px) {
+  :root { --stage: min(100vw - 2 * var(--gutter), 38svh); }
+  section { min-height: 115svh; }
+  .text { margin-left: 0; padding: 1.5rem var(--gutter) calc(var(--next) + 2.5rem); }
+  #next { padding-left: var(--gutter); }
+}
+@media (max-width: 599px) and (max-height: 440px) { :root { --stage: 0px; } #dots { display: none; } }
+
+/* Very narrow phones: room for the language switch next to the longest word */
+@media (max-width: 359px) { #next { font-size: .85em; gap: .4em; } #lang { font-size: .85em; } }

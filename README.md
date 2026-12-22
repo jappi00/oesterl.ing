@@ -5,7 +5,9 @@ Cloudflare Workers Static Assets, genau wie die Peek-Mail-Seite.
 
 ```
 public/
-  index.html       Startseite mit CSS
+  index.html       Startseite auf Deutsch
+  en/              Dieselben Seiten auf Englisch (Texte immer in beiden Sprachen ändern)
+  site.css         Gestaltung für beide Sprachen
   site.js          Punktebild, Kopierknopf, Tastaturfokus
   impressum.html   Impressum und Datenschutz (erreichbar unter /impressum)
   404.html         Fehlerseite
@@ -24,7 +26,7 @@ Die Domain liest sich wie ein Verb. „.ing“ steht fest, jeder Abschnitt bring
 Wortstamm mit. Eine Leinwand zeichnet mehrere Tausend Punkte, die sich beim Scrollen vom Porträt
 in ein Bild pro Abschnitt umformen.
 
-- **Neuer Abschnitt:** `<section>` mit `.stem` anlegen, im CSS `--bg` und `--w` setzen (so breit,
+- **Neuer Abschnitt:** `<section>` mit `.stem` in beiden Sprachen anlegen, in `site.css` `--bg` und `--w` setzen (so breit,
   dass der Stamm `--stem` füllt) und in `drawings` (`site.js`) an derselben Stelle eine Zeichnung ergänzen.
 - **Neues Foto:** `scripts/portrait.html` im Browser öffnen, quadratisches Foto wählen, die Kontur
   in `mask` anpassen und das Ergebnis in `site.js` als `FACE` eintragen.
