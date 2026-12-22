@@ -54,7 +54,7 @@
     --stem: calc(3.89 * var(--fs));
     --bar: calc(1.16 * var(--fs) + var(--gutter) * .5);
     --next: 3.6rem; /* strip at the bottom that announces the next section */
-    --stage: 0px; /* phones only: room for the dots inside the sticky header */
+    --stage: 0px; /* phones only: room for the picture above the text */
   }
 
   * { box-sizing: border-box; margin: 0; }
@@ -83,7 +83,13 @@
   }
   .stem span:first-child { display: block; width: var(--stem); text-align: right; font-stretch: var(--w); }
 
-  .stage { position: sticky; z-index: 1; top: var(--bar); height: var(--stage); background: var(--bg); }
+  /* Text fades out below the word instead of being cut off. */
+  .stem::after {
+    content: ""; position: absolute; inset: 100% 0 auto; height: 1.3rem; pointer-events: none;
+    background: linear-gradient(var(--bg), transparent);
+  }
+
+  .stage { height: var(--stage); }
   #photo { display: block; max-width: 100%; height: auto; }
   .social { display: inline-flex; align-items: center; gap: .6em; font-weight: 600; text-decoration: none; }
   .social svg { width: 1.5em; height: 1.5em; flex: none; }
@@ -166,7 +172,7 @@
   @media (max-width: 599px), (max-width: 900px) and (min-height: 561px) {
     :root { --stage: min(100vw - 2 * var(--gutter), 38svh); }
     section { min-height: 115svh; }
-    .text { margin-left: 0; padding: 1.2rem var(--gutter) calc(var(--next) + 2.5rem); }
+    .text { margin-left: 0; padding: 1.5rem var(--gutter) calc(var(--next) + 2.5rem); }
     #next { padding-left: var(--gutter); }
   }
   @media (max-width: 599px) and (max-height: 440px) { :root { --stage: 0px; } #dots { display: none; } }

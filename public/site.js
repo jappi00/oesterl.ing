@@ -38,8 +38,7 @@ const pings = []; // the drawing listens here
   addEventListener('focusin', e => {
     const section = e.target.closest('section');
     if (!section || !e.target.matches(':focus-visible')) return;
-    const stage = document.querySelector('.stage');
-    const covered = section.querySelector('.stem').offsetHeight + stage.offsetHeight + 12;
+    const covered = section.querySelector('.stem').offsetHeight + 24;
     const top = e.target.getBoundingClientRect().top;
     if (top < covered) scrollBy({ top: top - covered, behavior: 'instant' });
   });
@@ -199,7 +198,7 @@ try { (() => {
   // 0 = portrait, 1 = first project, 1.4 = on the way to the second …
   const progress = () => {
     let p = 0;
-    for (let i = 1; i < sections.length; i++) p += clamp((1 - sections[i].getBoundingClientRect().top / H - .12) / .85);
+    for (let i = 1; i < sections.length; i++) p += clamp((1 - sections[i].getBoundingClientRect().top / H - .12) / (phone.matches ? .55 : .85));
     return calm.matches ? Math.floor(p + .03) : p;
   };
 
@@ -226,6 +225,11 @@ try { (() => {
       const q = range.getBoundingClientRect(), h = q.height;
       word = [q.left, q.top + h * .08, q.right, q.top + h * .86];
     }
+    // Phones: the picture comes in with its section, and its dots make way for the text that scrolls over it.
+    const texts = !phone.matches ? [] : sections.map(q => [...q.querySelector('.text').children].filter(e => e.offsetHeight))
+      .map(q => [q[0].getBoundingClientRect().top, q.at(-1).getBoundingClientRect().bottom])
+      .filter(q => q[0] < H && q[1] > 0);
+    const [topA, topB] = [i, i + 1].map(k => tops[k] + (phone.matches ? Math.max(0, sections[k].getBoundingClientRect().top) : 0));
     const here = sections.findLast(q => q.getBoundingClientRect().top < 2) || sections[0];
     if (here !== current) { current = here; theme.content = getComputedStyle(here).getPropertyValue('--bg').trim(); }
     let busy = intro < 1 || pos !== goal || rings.length > 0;
@@ -238,7 +242,7 @@ try { (() => {
       if (!a[2] && !b[2]) continue; // hidden in both pictures
       const t = smooth(clamp(f * 1.45 - d.wait * .45)), arc = Math.sin(t * Math.PI) * d.far * side;
       let x = left + (a[0] + (b[0] - a[0]) * t) * side + Math.cos(d.a) * arc;
-      let y = tops[i] + (tops[i + 1] - tops[i]) * t + (a[1] + (b[1] - a[1]) * t) * side + Math.sin(d.a) * arc;
+      let y = topA + (topB - topA) * t + (a[1] + (b[1] - a[1]) * t) * side + Math.sin(d.a) * arc;
       let r = (a[2] + (b[2] - a[2]) * t) * side;
       if (intro < 1) { // everything pours out of the dot in ".ing"
         const s = clamp(intro * 1.7 - d.wait * .7), e = 1 - Math.pow(1 - s, 3), swing = Math.sin(e * Math.PI) * side * .25;
@@ -268,6 +272,7 @@ try { (() => {
         const gap = Math.hypot(Math.max(word[0] - x, 0, x - word[2]), Math.max(word[1] - y, 0, y - word[3]));
         r *= clamp((gap - 4) / 22);
       }
+      for (const q of texts) r *= clamp((Math.max(q[0] - y, y - q[1]) - 3) / 20);
       if (r > .15) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); }
     }
     ctx.fill();
