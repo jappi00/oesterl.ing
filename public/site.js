@@ -16,7 +16,6 @@ const pings = []; // the drawing listens here
   let shown = null;
   const announce = () => {
     const i = Math.max(0, sections.findLastIndex(q => q.getBoundingClientRect().top < 2)), to = sections[i + 1];
-    if (scrollY > 40) next.classList.remove('first');
     next.hidden = !to;
     if (!to) { shown = null; return; }
     if (to !== shown) {
@@ -26,10 +25,11 @@ const pings = []; // the drawing listens here
       next.classList.remove('new'); void next.offsetWidth; next.classList.add('new');
       shown = to;
     }
+    const room = innerHeight - next.offsetHeight, whole = sections[i].offsetHeight - room;
+    next.style.setProperty('--way', Math.min(1, Math.max(0, 1 - (to.getBoundingClientRect().top - room) / whole)).toFixed(4));
     // Once the section itself reaches the strip, it takes over.
     next.style.visibility = to.getBoundingClientRect().top < innerHeight - next.offsetHeight + 1 ? 'hidden' : '';
   };
-  next.classList.add('first');
   addEventListener('scroll', announce, { passive: true });
   addEventListener('resize', announce);
   announce();
@@ -204,7 +204,7 @@ try { (() => {
   };
 
   const range = document.createRange();
-  let current = null, pos = 0, born = null, pointer = null, rings = [], raf = 0, last = 0;
+  let current = null, pos = 0, born = null, pointer = null, rings = [], raf = 0, last = 0, tug = 0, lastY = scrollY;
   const wake = () => { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } };
 
   function frame(now) {
@@ -231,6 +231,7 @@ try { (() => {
     let busy = intro < 1 || pos !== goal || rings.length > 0;
     rings = rings.filter(r => now - r.t < 1400);
 
+    const pull = clamp(tug, -70, 70) * .035; tug = 0; // scrolling drags the dots along, some more than others
     ctx.clearRect(0, 0, W, H); ctx.fillStyle = '#1a0f2e'; ctx.beginPath();
     for (let n = 0; n < count; n++) {
       const d = dots[n], a = A[n], b = B[n];
@@ -246,6 +247,7 @@ try { (() => {
         r *= Math.min(1, s * 3);
       }
       if (!calm.matches) {
+        const vx = d.vx, vy = d.vy;
         if (pointer) {
           const dx = x + d.ox - pointer[0], dy = y + d.oy - pointer[1], q = Math.hypot(dx, dy) || 1;
           if (q < reach) { const push = (1 - q / reach) * 2.6 * step; d.vx += dx / q * push; d.vy += dy / q * push; }
@@ -254,10 +256,12 @@ try { (() => {
           const dx = x - ring.x, dy = y - ring.y, q = Math.hypot(dx, dy) || 1, gap = Math.abs(q - (now - ring.t) * .9);
           if (gap < 40) { const push = (1 - gap / 40) * 2.4 * step; d.vx += dx / q * push; d.vy += dy / q * push; }
         }
+        if (pull) d.vy -= pull * d.wait * d.wait;
         const drag = Math.pow(.8, step);
         d.vx = (d.vx - d.ox * .07 * step) * drag; d.vy = (d.vy - d.oy * .07 * step) * drag;
         d.ox += d.vx * step; d.oy += d.vy * step;
-        if (Math.abs(d.vx) + Math.abs(d.vy) > .02) busy = true;
+        // Slow is not enough to stop: at the turning point of a swing it is still being pulled.
+        if (Math.abs(d.vx) + Math.abs(d.vy) + Math.abs(d.vx - vx) + Math.abs(d.vy - vy) > .02) busy = true;
         x += d.ox; y += d.oy;
       }
       if (word) {
@@ -277,7 +281,7 @@ try { (() => {
     const q = sections.findLast(q => q.getBoundingClientRect().top < 2) || sections[0], box = q.getBoundingClientRect();
     place = [q, clamp(-box.top / box.height)];
   };
-  addEventListener('scroll', () => { if (innerWidth === width) remember(); wake(); }, { passive: true });
+  addEventListener('scroll', () => { tug += scrollY - lastY; lastY = scrollY; if (innerWidth === width) remember(); wake(); }, { passive: true });
   addEventListener('resize', () => {
     if (innerWidth !== width) { // not for the browser bars, which only change the height
       width = innerWidth;
